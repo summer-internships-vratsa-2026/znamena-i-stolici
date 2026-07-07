@@ -86,8 +86,17 @@ export async function signUpWithCredentials(username, email, password) {
     throw new Error('Неуспешна регистрация. Опитай отново.');
   }
 
-  await ensureProfile(user.id, normalized);
-  return data;
+  // RLS policy on profiles requires auth.uid() = id.
+  // If email confirmation is enabled, signUp may return no session,
+  // so profile insert must wait until first authenticated sign-in.
+  if (data.session?.user?.id === user.id) {
+    await ensureProfile(user.id, normalized);
+  }
+
+  return {
+    ...data,
+    needsEmailConfirmation: !data.session,
+  };
 }
 
 export async function signInWithEmail(email, password) {

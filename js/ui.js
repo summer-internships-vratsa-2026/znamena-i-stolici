@@ -8,6 +8,7 @@ let activeUser = null;
 let activeProfile = null;
 let leaderboardLimit = 10;
 let authMode = 'login';
+let isGuestMode = false;
 
 const authOverlay = document.getElementById('auth-overlay');
 const authForm = document.getElementById('auth-form');
@@ -22,6 +23,7 @@ const authLoginTab = document.getElementById('auth-login-tab');
 const authRegisterTab = document.getElementById('auth-register-tab');
 const authPasswordToggle = document.getElementById('auth-password-toggle');
 const authPasswordConfirmToggle = document.getElementById('auth-password-confirm-toggle');
+const authGuestBtn = document.getElementById('auth-guest-btn');
 
 const logoutBtn = document.getElementById('logout-btn');
 const profileGrid = document.getElementById('profile-grid');
@@ -83,6 +85,22 @@ function setAuthMode(mode) {
   setAuthFeedback('');
 }
 
+function createGuestProfile() {
+  return {
+    id: null,
+    username: 'Гост',
+    xp: 0,
+    level: 1,
+    totalPoints: 0,
+    gamesPlayed: 0,
+    correctAnswers: 0,
+    wrongAnswers: 0,
+    bestCombo: 0,
+    achievements: [],
+    lastPlayedAt: null,
+  };
+}
+
 async function loadProfileForUser(user) {
   const fallbackName = user.user_metadata?.username || user.email?.split('@')[0] || 'Играч';
   const profile = await ensureProfile(user.id, fallbackName);
@@ -95,6 +113,13 @@ async function loadProfileForUser(user) {
 }
 
 async function requestLeaderboard(limit) {
+  if (!activeUser) {
+    if (leaderboardOwnRank) {
+      leaderboardOwnRank.textContent = 'Класацията е достъпна след вход с акаунт.';
+    }
+    return { entries: [], ownRank: null };
+  }
+
   const entries = await getLeaderboard(limit);
   const ownRank = activeUser ? await getOwnRank(activeUser.id) : null;
   if (leaderboardOwnRank) {
@@ -127,6 +152,7 @@ function bindLeaderboardTabs() {
 }
 
 async function bootstrapForUser(user) {
+  isGuestMode = false;
   activeUser = user;
   await loadProfileForUser(user);
 
@@ -142,6 +168,27 @@ async function bootstrapForUser(user) {
   }
 
   authOverlay?.classList.add('hidden');
+}
+
+function bootstrapGuestMode() {
+  isGuestMode = true;
+  activeUser = null;
+  activeProfile = createGuestProfile();
+
+  if (!app) {
+    app = new QuizApp({
+      profile: activeProfile,
+      onGameFinished,
+      onLeaderboardRequested: requestLeaderboard,
+    });
+    window.quizApp = app;
+  } else {
+    app.setProfile(activeProfile);
+  }
+
+  renderProfile(activeProfile, profileGrid);
+  authOverlay?.classList.add('hidden');
+  setAuthFeedback('');
 }
 
 async function handleAuthSubmit(event) {
@@ -168,8 +215,8 @@ async function handleAuthSubmit(event) {
       if (signupData.session) {
         setAuthFeedback('Акаунтът е създаден успешно.');
       } else {
-        await signInWithEmail(email, password);
-        setAuthFeedback('Акаунтът е създаден успешно.');
+        setAuthFeedback('Акаунтът е създаден. Потвърди email адреса си, после влез.');
+        setAuthMode('login');
       }
     } else {
       await signInWithEmail(email, password);
@@ -189,8 +236,18 @@ async function init() {
   authForm?.addEventListener('submit', handleAuthSubmit);
   authLoginTab?.addEventListener('click', () => setAuthMode('login'));
   authRegisterTab?.addEventListener('click', () => setAuthMode('register'));
+  authGuestBtn?.addEventListener('click', () => {
+    bootstrapGuestMode();
+  });
 
   logoutBtn?.addEventListener('click', async () => {
+    if (isGuestMode) {
+      isGuestMode = false;
+      authOverlay?.classList.remove('hidden');
+      setAuthFeedback('Избери вход, регистрация или продължи като гост.');
+      return;
+    }
+
     try {
       await signOut();
       activeUser = null;
@@ -202,19 +259,32 @@ async function init() {
     }
   });
 
-  onAuthChanged(async (user) => {
-    if (!user) {
-      authOverlay?.classList.remove('hidden');
-      return;
-    }
-    await bootstrapForUser(user);
-  });
+  try {
+    onAuthChanged(async (user) => {
+      if (!user) {
+        if (isGuestMode) {
+          authOverlay?.classList.add('hidden');
+          return;
+        }
+        authOverlay?.classList.remove('hidden');
+        return;
+      }
+      await bootstrapForUser(user);
+    });
+  } catch {
+    setAuthFeedback('Входът не е наличен. Можеш да продължиш и без акаунт.');
+  }
 
-  const sessionUser = await getSessionUser();
-  if (sessionUser) {
-    await bootstrapForUser(sessionUser);
-  } else {
+  try {
+    const sessionUser = await getSessionUser();
+    if (sessionUser) {
+      await bootstrapForUser(sessionUser);
+    } else {
+      authOverlay?.classList.remove('hidden');
+    }
+  } catch {
     authOverlay?.classList.remove('hidden');
+    setAuthFeedback('Входът не е наличен. Можеш да продължиш и без акаунт.');
   }
 }
 

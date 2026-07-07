@@ -831,6 +831,11 @@ main {
   color: var(--text-muted);
 }
 
+.auth-guest-btn {
+  margin-top: 12px;
+  width: 100%;
+}
+
 .auth-feedback.error {
   color: #b30000;
 }
