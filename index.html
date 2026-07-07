@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Знамена и Столици</title>
+    <meta name="description" content="Образователна игра за държави, знамена и столици" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="background-layer" id="background-layer"></div>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="icon-btn" id="home-btn" title="Начало">🌍</button>
+        <div class="brand">
+          <span class="brand-icon">🌍</span>
+          <div>
+            <h1>Знамена и столици</h1>
+            <p>Образователна игра за световните държави</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="theme-toggle" title="Смяна на тема">🌙</button>
+          <button class="icon-btn" id="sound-toggle" title="Звуци">🔊</button>
+          <button class="icon-btn" id="stats-top-btn" title="Статистика">📊</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero card" id="home-screen">
+          <div class="hero-copy">
+            <p class="eyebrow">Професионална образователна игра</p>
+            <h2>Научи държавите, знамената и столиците по забавен начин!</h2>
+            <p class="hero-text">
+              Използвай различни режими, следи напредъка си, събирай XP и се състезавай за нови рекорди.
+            </p>
+          </div>
+          <div class="hero-illustration">
+            <div class="hero-glow"></div>
+            <div class="hero-card">
+              <button class="btn btn-primary hero-card-play" id="hero-play-btn">Играй</button>
+            </div>
+          </div>  
+
+        </section>
+
+        <section class="continent-selection card hidden" id="continent-screen">
+          <div class="section-heading">
+            <p class="eyebrow">Избор на континент</p>
+            <h2>Избери географска област</h2>
+            <p class="section-copy">Всеки режим ще използва само държавите от избрания континент.</p>
+          </div>
+          <div class="continent-grid" id="continent-grid"></div>
+          <div class="overlay-actions">
+            <button class="btn btn-secondary" id="continent-back-btn">Назад</button>
+          </div>
+        </section>
+
+        <section class="mode-selection card hidden" id="mode-screen">
+          <div class="section-heading">
+            <p class="eyebrow">Главно меню</p>
+            <h2>Избери режим</h2>
+          </div>
+          <div class="mode-grid" id="mode-grid"></div>
+          <div class="overlay-actions">
+            <button class="btn btn-secondary" id="mode-back-btn">Назад</button>
+          </div>
+        </section>
+
+        <section class="game-screen hidden" id="game-screen">
+          <div class="game-topbar card">
+            <div class="progress-block">
+              <div class="progress-meta">
+                <span>Прогрес</span>
+                <strong id="progress-text">0 / 0</strong>
+              </div>
+              <div class="progress-bar">
+                <div id="progress-fill"></div>
+              </div>
+            </div>
+            <div class="timer-card">
+              <div class="timer-ring" id="timer-ring">
+                <span id="timer-label">20</span>
+              </div>
+              <div class="timer-caption">Оставащо време</div>
+            </div>
+            <div class="score-chip-group">
+              <div class="score-chip">⭐ <span id="points-value">0</span></div>
+              <div class="score-chip">⚡ <span id="xp-value">0</span></div>
+              <div class="score-chip">🔥 <span id="combo-value">0</span></div>
+              <div class="score-chip">💗 <span id="lives-value">∞</span></div>
+            </div>
+          </div>
+
+          <div class="question-card card" id="question-card">
+            <div class="question-head">
+              <p class="eyebrow" id="mode-label">Режим</p>
+              <h3 id="question-prompt">Задача</h3>
+            </div>
+            <div class="question-body" id="question-body"></div>
+            <div class="answer-grid" id="answer-grid"></div>
+            <div class="feedback-wrap">
+              <div class="feedback" id="feedback"></div>
+              <div class="combo-burst" id="combo-burst"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="stats card hidden" id="stats-screen">
+          <div class="section-heading">
+            <p class="eyebrow">Статистика</p>
+            <h2>Твоят напредък</h2>
+          </div>
+          <div class="stats-grid" id="stats-grid"></div>
+        </section>
+      </main>
+
+      <section class="overlay hidden" id="result-overlay">
+        <div class="overlay-card card">
+          <p class="eyebrow">Край на играта</p>
+          <h2>🏆 Краен резултат</h2>
+          <div class="result-grid" id="result-grid"></div>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="play-again-btn">Играй отново</button>
+            <button class="btn btn-secondary" id="back-home-btn">Начало</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="overlay hidden" id="settings-overlay">
+        <div class="overlay-card card">
+          <div class="section-heading">
+            <p class="eyebrow">Настройки</p>
+            <h2>Персонализирай играта</h2>
+          </div>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Тъмна тема</span>
+              <input type="checkbox" id="theme-setting" />
+            </label>
+            <label class="setting-row">
+              <span>Звуци</span>
+              <input type="checkbox" id="sound-setting" />
+            </label>
+          </div>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="close-settings-btn">Затвори</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="confetti-layer" id="confetti-layer"></div>
+    </div>
+
+    <footer class="footer">
+      <p>© 2026 Знамена и Столици</p>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="heroes.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
