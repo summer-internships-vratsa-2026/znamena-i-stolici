@@ -1,6 +1,8 @@
 ﻿const STORAGE_KEYS = {
   stats: 'znamenata-stats',
   bestScore: 'znamenata-best-score',
+  leaderboard: 'znamenata-leaderboard',
+  player: 'znamenata-player',
   theme: 'znamenata-theme',
   sound: 'znamenata-sound',
 };
@@ -243,6 +245,8 @@ class QuizApp {
     this.heroData = window.heroData || [];
     this.stats = this.loadStats();
     this.bestScore = Number(localStorage.getItem(STORAGE_KEYS.bestScore) || 0);
+    this.leaderboard = this.loadLeaderboard();
+    this.currentPlayer = this.loadCurrentPlayer();
     this.isMuted = localStorage.getItem(STORAGE_KEYS.sound) !== 'false';
     this.theme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
 
@@ -275,6 +279,8 @@ class QuizApp {
     this.renderContinentSelection();
     this.renderModeSelection();
     this.renderStats();
+    this.renderLeaderboard();
+    this.renderCurrentPlayer();
     this.updateSoundButton();
   }
 
@@ -284,6 +290,7 @@ class QuizApp {
     this.modeScreen = document.getElementById('mode-screen');
     this.gameScreen = document.getElementById('game-screen');
     this.statsScreen = document.getElementById('stats-screen');
+    this.leaderboardScreen = document.getElementById('leaderboard-screen');
     this.resultOverlay = document.getElementById('result-overlay');
     this.settingsOverlay = document.getElementById('settings-overlay');
     this.modeGrid = document.getElementById('mode-grid');
@@ -304,24 +311,41 @@ class QuizApp {
     this.livesValue = document.getElementById('lives-value');
     this.resultGrid = document.getElementById('result-grid');
     this.statsGrid = document.getElementById('stats-grid');
+    this.leaderboardList = document.getElementById('leaderboard-list');
     this.confettiLayer = document.getElementById('confetti-layer');
     this.comboBurst = document.getElementById('combo-burst');
     this.themeToggle = document.getElementById('theme-toggle');
     this.soundToggle = document.getElementById('sound-toggle');
     this.themeSetting = document.getElementById('theme-setting');
     this.soundSetting = document.getElementById('sound-setting');
+    this.playerNameInput = document.getElementById('player-name-input');
+    this.playerHint = document.getElementById('player-hint');
   }
 
   bindEvents() {
     this.bindClick('hero-play-btn', () => this.showScreen('mode'));
     this.bindClick('stats-top-btn', () => this.showScreen('stats'));
+    this.bindClick('leaderboard-top-btn', () => this.showScreen('leaderboard'));
     this.bindClick('home-btn', () => this.showScreen('home'));
     this.bindClick('play-again-btn', () => this.startGame(this.state.mode || 'mixed'));
+    this.bindClick('result-leaderboard-btn', () => this.showScreen('leaderboard'));
     this.bindClick('back-home-btn', () => this.showScreen('home'));
     this.bindClick('settings-btn', () => this.toggleSettings(true));
     this.bindClick('continent-back-btn', () => this.showScreen('mode'));
     this.bindClick('mode-back-btn', () => this.showScreen('home'));
+    this.bindClick('leaderboard-back-btn', () => this.showScreen('home'));
+    this.bindClick('leaderboard-reset-btn', () => this.resetLeaderboard());
+    this.bindClick('save-player-btn', () => this.savePlayerFromInput());
     this.bindClick('close-settings-btn', () => this.toggleSettings(false));
+
+    if (this.playerNameInput) {
+      this.playerNameInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          this.savePlayerFromInput();
+        }
+      });
+    }
 
     if (this.themeToggle) {
       this.themeToggle.addEventListener('click', () => this.toggleTheme());
@@ -397,6 +421,7 @@ class QuizApp {
     this.modeScreen.classList.toggle('hidden', screen !== 'mode');
     this.gameScreen.classList.toggle('hidden', screen !== 'game');
     this.statsScreen.classList.toggle('hidden', screen !== 'stats');
+    this.leaderboardScreen.classList.toggle('hidden', screen !== 'leaderboard');
     this.resultOverlay.classList.add('hidden');
     this.settingsOverlay.classList.add('hidden');
 
@@ -409,6 +434,40 @@ class QuizApp {
       if (!this.state.isActive) {
         this.startGame(this.state.mode || 'mixed');
       }
+    }
+
+    if (screen === 'leaderboard') {
+      this.renderLeaderboard();
+    }
+  }
+
+  loadCurrentPlayer() {
+    const stored = localStorage.getItem(STORAGE_KEYS.player);
+    return this.normalizePlayerName(stored) || 'Играч';
+  }
+
+  normalizePlayerName(value) {
+    if (!value) return '';
+    return String(value).trim().replace(/\s+/g, ' ').slice(0, 24);
+  }
+
+  saveCurrentPlayer(name) {
+    this.currentPlayer = this.normalizePlayerName(name) || 'Играч';
+    localStorage.setItem(STORAGE_KEYS.player, this.currentPlayer);
+    this.renderCurrentPlayer();
+  }
+
+  savePlayerFromInput() {
+    const nextPlayer = this.normalizePlayerName(this.playerNameInput?.value);
+    this.saveCurrentPlayer(nextPlayer || 'Играч');
+  }
+
+  renderCurrentPlayer() {
+    if (this.playerNameInput) {
+      this.playerNameInput.value = this.currentPlayer;
+    }
+    if (this.playerHint) {
+      this.playerHint.textContent = `Текущ играч: ${this.currentPlayer}`;
     }
   }
 
@@ -490,6 +549,10 @@ class QuizApp {
   }
 
   startGame(mode) {
+    if (!this.currentPlayer) {
+      this.saveCurrentPlayer('Играч');
+    }
+
     this.state.mode = mode;
     this.state.questions = this.generateQuestions(mode);
     this.state.currentIndex = 0;
@@ -895,6 +958,7 @@ class QuizApp {
 
     this.bestScore = Math.max(this.bestScore, this.state.points);
     localStorage.setItem(STORAGE_KEYS.bestScore, String(this.bestScore));
+    this.addLeaderboardEntry();
     this.saveStats();
     this.renderStats();
 
@@ -915,6 +979,8 @@ class QuizApp {
   renderResults() {
     const accuracy = this.state.totalQuestions ? Math.round((this.state.correctAnswers / this.state.totalQuestions) * 100) : 0;
     this.resultGrid.innerHTML = `
+      <div class="result-stat"><span>Играч</span><strong>${this.escapeHtml(this.currentPlayer)}</strong></div>
+      <div class="result-stat"><span>Режим</span><strong>${this.escapeHtml(MODE_META[this.state.mode]?.title || this.state.mode)}</strong></div>
       <div class="result-stat"><span>Точки</span><strong>${this.state.points}</strong></div>
       <div class="result-stat"><span>XP</span><strong>${this.state.xp}</strong></div>
       <div class="result-stat"><span>Верни</span><strong>${this.state.correctAnswers}</strong></div>
@@ -922,6 +988,91 @@ class QuizApp {
       <div class="result-stat"><span>Процент успеваемост</span><strong>${accuracy}%</strong></div>
       <div class="result-stat"><span>Най-дълга серия</span><strong>${this.state.bestCombo}</strong></div>
     `;
+  }
+
+  loadLeaderboard() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.leaderboard);
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  saveLeaderboard() {
+    localStorage.setItem(STORAGE_KEYS.leaderboard, JSON.stringify(this.leaderboard));
+  }
+
+  addLeaderboardEntry() {
+    const accuracy = this.state.totalQuestions ? Math.round((this.state.correctAnswers / this.state.totalQuestions) * 100) : 0;
+    this.leaderboard.push({
+      player: this.currentPlayer,
+      mode: this.state.mode,
+      points: this.state.points,
+      xp: this.state.xp,
+      accuracy,
+      correctAnswers: this.state.correctAnswers,
+      wrongAnswers: this.state.wrongAnswers,
+      createdAt: Date.now(),
+    });
+
+    this.leaderboard.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      if (b.xp !== a.xp) return b.xp - a.xp;
+      return b.createdAt - a.createdAt;
+    });
+
+    this.leaderboard = this.leaderboard.slice(0, 100);
+    this.saveLeaderboard();
+    this.renderLeaderboard();
+  }
+
+  formatDate(timestamp) {
+    if (!timestamp) return '-';
+    return new Date(timestamp).toLocaleString('bg-BG', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  renderLeaderboard() {
+    if (!this.leaderboardList) return;
+
+    if (!this.leaderboard.length) {
+      this.leaderboardList.innerHTML = '<p class="leaderboard-empty">Все още няма записани резултати.</p>';
+      return;
+    }
+
+    const rows = this.leaderboard
+      .slice(0, 20)
+      .map((entry, index) => `
+        <article class="leaderboard-row">
+          <div class="leaderboard-rank">#${index + 1}</div>
+          <div class="leaderboard-player">
+            <strong>${this.escapeHtml(entry.player)}</strong>
+            <span>${this.escapeHtml(MODE_META[entry.mode]?.title || entry.mode)}</span>
+          </div>
+          <div class="leaderboard-points">${entry.points} т.</div>
+          <div class="leaderboard-meta">XP ${entry.xp} · ${entry.accuracy}% · ${this.formatDate(entry.createdAt)}</div>
+        </article>
+      `)
+      .join('');
+
+    this.leaderboardList.innerHTML = rows;
+  }
+
+  resetLeaderboard() {
+    const shouldReset = window.confirm('Сигурен ли си, че искаш да изчистиш класацията?');
+    if (!shouldReset) return;
+    this.leaderboard = [];
+    localStorage.removeItem(STORAGE_KEYS.leaderboard);
+    this.renderLeaderboard();
   }
 
   renderStats() {

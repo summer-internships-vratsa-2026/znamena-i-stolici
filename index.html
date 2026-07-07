@@ -20,6 +20,9 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button class="icon-btn" id="profile-top-btn" title="Моят профил">👤</button>
+          <button class="icon-btn" id="leaderboard-top-btn" title="Класиране">🏆</button>
+          <button class="icon-btn" id="settings-btn" title="Настройки">⚙️</button>
           <button class="icon-btn" id="theme-toggle" title="Смяна на тема">🌙</button>
           <button class="icon-btn" id="sound-toggle" title="Звуци">🔊</button>
           <button class="icon-btn" id="stats-top-btn" title="Статистика">📊</button>
@@ -40,7 +43,15 @@
             <div class="hero-card">
               <button class="btn btn-primary hero-card-play" id="hero-play-btn">Играй</button>
             </div>
-          </div>  
+          </div>
+          <div class="player-card" id="session-card">
+            <label>Активен профил</label>
+            <div class="session-row">
+              <strong id="session-username">Гост</strong>
+              <button class="btn btn-secondary" id="logout-btn">Изход</button>
+            </div>
+            <p id="player-hint">Профилът пази прогреса ти онлайн.</p>
+          </div>
 
         </section>
 
@@ -113,6 +124,35 @@
           </div>
           <div class="stats-grid" id="stats-grid"></div>
         </section>
+
+        <section class="profile card hidden" id="profile-screen">
+          <div class="section-heading">
+            <p class="eyebrow">Моят профил</p>
+            <h2>Онлайн профил</h2>
+            <p class="section-copy">Ниво, XP прогрес, статистика и постижения.</p>
+          </div>
+          <div class="profile-grid" id="profile-grid"></div>
+          <div class="overlay-actions">
+            <button class="btn btn-secondary" id="profile-back-btn">Назад</button>
+          </div>
+        </section>
+
+        <section class="leaderboard card hidden" id="leaderboard-screen">
+          <div class="section-heading">
+            <p class="eyebrow">Класация</p>
+            <h2>Глобално класиране</h2>
+            <p class="section-copy">Топ 10, Топ 50 и твоя позиция.</p>
+          </div>
+          <div class="leaderboard-tabs">
+            <button class="btn btn-secondary active" data-board="top10">Топ 10</button>
+            <button class="btn btn-secondary" data-board="top50">Топ 50</button>
+          </div>
+          <div class="leaderboard-list" id="leaderboard-list"></div>
+          <p class="leaderboard-own-rank" id="leaderboard-own-rank"></p>
+          <div class="overlay-actions">
+            <button class="btn btn-secondary" id="leaderboard-back-btn">Назад</button>
+          </div>
+        </section>
       </main>
 
       <section class="overlay hidden" id="result-overlay">
@@ -122,6 +162,7 @@
           <div class="result-grid" id="result-grid"></div>
           <div class="overlay-actions">
             <button class="btn btn-primary" id="play-again-btn">Играй отново</button>
+            <button class="btn btn-secondary" id="result-leaderboard-btn">Класация</button>
             <button class="btn btn-secondary" id="back-home-btn">Начало</button>
           </div>
         </div>
@@ -149,6 +190,53 @@
         </div>
       </section>
 
+      <section class="overlay" id="auth-overlay">
+        <div class="overlay-card card auth-card">
+          <div class="section-heading">
+            <p class="eyebrow">Добре дошъл</p>
+            <h2>Вход или регистрация</h2>
+            <p class="section-copy">Създай акаунт, за да пазиш прогреса си онлайн.</p>
+          </div>
+          <div class="auth-tabs">
+            <button class="btn btn-secondary active" id="auth-login-tab" type="button">Вход</button>
+            <button class="btn btn-secondary" id="auth-register-tab" type="button">Създай акаунт</button>
+          </div>
+          <form id="auth-form" class="auth-form">
+            <label>
+              <span>Потребителско име</span>
+              <input id="auth-username" minlength="3" maxlength="24" required />
+            </label>
+            <label>
+              <span>Email адрес</span>
+              <input id="auth-email" type="email" maxlength="120" required />
+            </label>
+            <label>
+              <span>Парола</span>
+              <div class="password-field">
+                <input id="auth-password" type="password" minlength="6" maxlength="64" required />
+                <button class="password-toggle" id="auth-password-toggle" type="button" aria-label="Покажи паролата" aria-pressed="false" title="Покажи паролата">👁️</button>
+              </div>
+            </label>
+            <label id="auth-confirm-wrap">
+              <span>Потвърди паролата</span>
+              <div class="password-field">
+                <input id="auth-password-confirm" type="password" minlength="6" maxlength="64" required />
+                <button class="password-toggle" id="auth-password-confirm-toggle" type="button" aria-label="Покажи паролата" aria-pressed="false" title="Покажи паролата">👁️</button>
+              </div>
+            </label>
+            <button class="btn btn-primary" id="auth-submit-btn" type="submit">Вход</button>
+          </form>
+          <p class="auth-feedback" id="auth-feedback"></p>
+        </div>
+      </section>
+
+      <nav class="mobile-nav" id="mobile-nav">
+        <button class="mobile-nav-btn" data-screen="home">🏠<span>Начало</span></button>
+        <button class="mobile-nav-btn" data-screen="mode">🎮<span>Режими</span></button>
+        <button class="mobile-nav-btn" data-screen="leaderboard">🏆<span>Класация</span></button>
+        <button class="mobile-nav-btn" data-screen="profile">👤<span>Профил</span></button>
+      </nav>
+
       <div class="confetti-layer" id="confetti-layer"></div>
     </div>
 
@@ -158,6 +246,7 @@
 
     <script src="data.js"></script>
     <script src="heroes.js"></script>
-    <script src="script.js"></script>
+    <script src="js/config.js"></script>
+    <script type="module" src="js/ui.js"></script>
   </body>
 </html>
