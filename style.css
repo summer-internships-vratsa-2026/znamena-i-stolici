@@ -1082,7 +1082,7 @@ main {
     background: var(--surface);
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
-    z-index: 50;
+    z-index: 20;
   }
 
   .mobile-nav-btn {
