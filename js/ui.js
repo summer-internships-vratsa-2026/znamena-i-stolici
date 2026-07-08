@@ -1,4 +1,4 @@
-import { signInWithEmail, signOut, signUpWithCredentials, getSessionUser, onAuthChanged } from './auth.js';
+import { deleteCurrentAccount, signInWithEmail, signOut, signUpWithCredentials, getSessionUser, onAuthChanged } from './auth.js';
 import { ensureProfile, getLeaderboard, getOwnRank, saveGameResult } from './database.js';
 import { QuizApp } from './game.js';
 import { renderProfile } from './profile.js';
@@ -26,6 +26,8 @@ const authPasswordConfirmToggle = document.getElementById('auth-password-confirm
 const authGuestBtn = document.getElementById('auth-guest-btn');
 
 const logoutBtn = document.getElementById('logout-btn');
+const profileLogoutBtn = document.getElementById('profile-logout-btn');
+const profileDeleteBtn = document.getElementById('profile-delete-btn');
 const profileGrid = document.getElementById('profile-grid');
 const leaderboardOwnRank = document.getElementById('leaderboard-own-rank');
 
@@ -227,6 +229,46 @@ async function handleAuthSubmit(event) {
   }
 }
 
+async function handleLogout() {
+  if (isGuestMode) {
+    isGuestMode = false;
+    authOverlay?.classList.remove('hidden');
+    setAuthFeedback('Избери вход, регистрация или продължи като гост.');
+    return;
+  }
+
+  try {
+    await signOut();
+    activeUser = null;
+    activeProfile = null;
+    authOverlay?.classList.remove('hidden');
+    setAuthFeedback('Излезе успешно.');
+  } catch {
+    setAuthFeedback('Неуспешен изход.', true);
+  }
+}
+
+async function handleDeleteAccount() {
+  if (isGuestMode || !activeUser) {
+    setAuthFeedback('Гост профилът не може да бъде изтрит.', true);
+    return;
+  }
+
+  const confirmed = window.confirm('Сигурен ли си, че искаш да изтриеш акаунта си? Това действие е необратимо.');
+  if (!confirmed) return;
+
+  try {
+    await deleteCurrentAccount();
+    activeUser = null;
+    activeProfile = null;
+    authOverlay?.classList.remove('hidden');
+    setAuthMode('login');
+    setAuthFeedback('Акаунтът беше изтрит успешно.');
+  } catch (error) {
+    setAuthFeedback(error.message || 'Неуспешно изтриване на акаунта.', true);
+  }
+}
+
 async function init() {
   setAuthMode('login');
   bindLeaderboardTabs();
@@ -240,24 +282,9 @@ async function init() {
     bootstrapGuestMode();
   });
 
-  logoutBtn?.addEventListener('click', async () => {
-    if (isGuestMode) {
-      isGuestMode = false;
-      authOverlay?.classList.remove('hidden');
-      setAuthFeedback('Избери вход, регистрация или продължи като гост.');
-      return;
-    }
-
-    try {
-      await signOut();
-      activeUser = null;
-      activeProfile = null;
-      authOverlay?.classList.remove('hidden');
-      setAuthFeedback('Излезе успешно.');
-    } catch {
-      setAuthFeedback('Неуспешен изход.', true);
-    }
-  });
+  logoutBtn?.addEventListener('click', handleLogout);
+  profileLogoutBtn?.addEventListener('click', handleLogout);
+  profileDeleteBtn?.addEventListener('click', handleDeleteAccount);
 
   try {
     onAuthChanged(async (user) => {

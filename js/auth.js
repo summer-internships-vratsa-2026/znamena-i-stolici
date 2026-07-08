@@ -129,6 +129,14 @@ export async function signOut() {
   if (error) throw error;
 }
 
+export async function deleteCurrentAccount() {
+  const client = requireAuthClient();
+  const { error } = await client.rpc('delete_my_account');
+  if (error) {
+    throw new Error('Неуспешно изтриване на акаунта.');
+  }
+}
+
 export async function getSessionUser() {
   const client = requireAuthClient();
   const { data, error } = await client.auth.getSession();

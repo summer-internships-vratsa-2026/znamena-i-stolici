@@ -1,4 +1,5 @@
-﻿import { getSoundEnabled, getTheme, setSoundEnabled, setTheme } from './storage.js';
+﻿﻿import { renderProfile } from './profile.js';
+import { getSoundEnabled, getTheme, setSoundEnabled, setTheme } from './storage.js';
 
 const CONTINENT_BY_NAME = Object.fromEntries([
   ['България', 'Europe'],
@@ -239,6 +240,7 @@ export class QuizApp {
       continent: entry.continent || CONTINENT_BY_NAME[entry.name] || 'Europe',
     }));
     this.heroData = window.heroData || [];
+    this.currentProfile = options.profile || null;
     this.currentPlayer = options.profile?.username || 'Играч';
     this.stats = this.loadStats(options.profile);
     this.bestScore = Number(options.profile?.totalPoints || 0);
@@ -286,7 +288,6 @@ export class QuizApp {
     this.continentScreen = document.getElementById('continent-screen');
     this.modeScreen = document.getElementById('mode-screen');
     this.gameScreen = document.getElementById('game-screen');
-    this.statsScreen = document.getElementById('stats-screen');
     this.leaderboardScreen = document.getElementById('leaderboard-screen');
     this.resultOverlay = document.getElementById('result-overlay');
     this.settingsOverlay = document.getElementById('settings-overlay');
@@ -307,7 +308,6 @@ export class QuizApp {
     this.comboValue = document.getElementById('combo-value');
     this.livesValue = document.getElementById('lives-value');
     this.resultGrid = document.getElementById('result-grid');
-    this.statsGrid = document.getElementById('stats-grid');
     this.leaderboardList = document.getElementById('leaderboard-list');
     this.confettiLayer = document.getElementById('confetti-layer');
     this.comboBurst = document.getElementById('combo-burst');
@@ -324,14 +324,12 @@ export class QuizApp {
 
   bindEvents() {
     this.bindClick('hero-play-btn', () => this.showScreen('mode'));
-    this.bindClick('stats-top-btn', () => this.showScreen('stats'));
     this.bindClick('profile-top-btn', () => this.showScreen('profile'));
     this.bindClick('leaderboard-top-btn', () => this.showScreen('leaderboard'));
     this.bindClick('home-btn', () => this.showScreen('home'));
     this.bindClick('play-again-btn', () => this.startGame(this.state.mode || 'mixed'));
     this.bindClick('result-leaderboard-btn', () => this.showScreen('leaderboard'));
     this.bindClick('back-home-btn', () => this.showScreen('home'));
-    this.bindClick('settings-btn', () => this.toggleSettings(true));
     this.bindClick('continent-back-btn', () => this.showScreen('mode'));
     this.bindClick('mode-back-btn', () => this.showScreen('home'));
     this.bindClick('profile-back-btn', () => this.showScreen('home'));
@@ -421,7 +419,6 @@ export class QuizApp {
     this.continentScreen.classList.toggle('hidden', screen !== 'continent');
     this.modeScreen.classList.toggle('hidden', screen !== 'mode');
     this.gameScreen.classList.toggle('hidden', screen !== 'game');
-    this.statsScreen.classList.toggle('hidden', screen !== 'stats');
     this.profileScreen.classList.toggle('hidden', screen !== 'profile');
     this.leaderboardScreen.classList.toggle('hidden', screen !== 'leaderboard');
     this.resultOverlay.classList.add('hidden');
@@ -1080,14 +1077,10 @@ export class QuizApp {
       { label: 'Исторически личности: най-добър резултат', value: this.stats.heroBestScore },
     ];
 
-    this.statsGrid.innerHTML = cards
-      .map((card) => `
-        <div class="stat-card">
-          <span>${card.label}</span>
-          <strong>${card.value}</strong>
-        </div>
-      `)
-      .join('');
+    renderProfile(this.currentProfile || { username: this.currentPlayer }, this.profileGrid, {
+      cards,
+      bestScore: this.bestScore,
+    });
   }
 
   loadStats(profile) {
@@ -1128,6 +1121,7 @@ export class QuizApp {
 
   setProfile(profile) {
     if (!profile) return;
+    this.currentProfile = profile;
     this.currentPlayer = profile.username || this.currentPlayer;
     this.bestScore = Number(profile.totalPoints || this.bestScore || 0);
     this.stats = this.loadStats(profile);

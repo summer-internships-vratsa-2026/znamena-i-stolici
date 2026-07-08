@@ -1,4 +1,4 @@
-export function renderProfile(profile, host) {
+export function renderProfile(profile, host, options = {}) {
   if (!host) return;
   if (!profile) {
     host.innerHTML = '<p>Няма зареден профил.</p>';
@@ -12,6 +12,15 @@ export function renderProfile(profile, host) {
   const progress = Math.min(100, Math.max(0, Math.round(((xp - currentLevelXp) / 500) * 100)));
 
   const achievements = Array.isArray(profile.achievements) ? profile.achievements : [];
+  const statCards = Array.isArray(options.cards) ? options.cards : [];
+  const extraCards = statCards
+    .map((card) => `
+      <article class="stat-card">
+        <span>${card.label}</span>
+        <strong>${card.value}</strong>
+      </article>
+    `)
+    .join('');
 
   host.innerHTML = `
     <article class="stat-card">
@@ -48,5 +57,6 @@ export function renderProfile(profile, host) {
       <span>Постижения</span>
       <strong>${achievements.length ? achievements.join(', ') : 'Няма отключени постижения'}</strong>
     </article>
+    ${extraCards}
   `;
 }
