@@ -1024,6 +1024,11 @@ main {
 }
 
 @media (max-width: 720px) {
+  body.home-scroll-locked {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .app-shell {
     padding: 12px 12px 66px;
   }
