@@ -281,6 +281,7 @@ export class QuizApp {
     this.renderLeaderboard();
     this.renderCurrentPlayer();
     this.updateSoundButton();
+    this.updateHomeScrollLock();
   }
 
   cacheElements() {
@@ -438,6 +439,13 @@ export class QuizApp {
     if (screen === 'leaderboard') {
       void this.refreshLeaderboard(10);
     }
+
+    this.updateHomeScrollLock();
+  }
+
+  updateHomeScrollLock() {
+    const isHomeVisible = this.homeScreen && !this.homeScreen.classList.contains('hidden');
+    document.body.classList.toggle('home-scroll-locked', Boolean(isHomeVisible));
   }
 
   normalizePlayerName(value) {
